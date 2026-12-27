@@ -1,6 +1,10 @@
 use altscr::{run_in_alt_screen_buf, FinishedRunOutcome, PauseConfig, RunInAltScreenBufOutcome};
 use anyhow::{bail, Context};
 use clap::Parser;
+use crossterm::{
+    execute,
+    terminal::{disable_raw_mode, LeaveAlternateScreen},
+};
 use std::{ffi::OsString, process::ExitCode, str::FromStr};
 
 #[derive(Debug, Parser)]
@@ -63,6 +67,18 @@ fn main() -> ExitCode {
         .unwrap_or(Some(PauseOption::Print))
         .unwrap_or(PauseOption::Print)
         .into_pause_config();
+
+    // Ctrl+C normally terminates the wrapper while it is waiting for the
+    // foreground command. ctrlc runs this callback on a dedicated thread,
+    // so we can use the same terminal operations as the normal exit path.
+    if let Err(err) = ctrlc::set_handler(|| {
+        let _ = disable_raw_mode();
+        let _ = execute!(std::io::stdout(), LeaveAlternateScreen);
+        std::process::exit(130);
+    }) {
+        eprintln!("altscr: error: could not install Ctrl+C handler: {err}");
+        return ExitCode::FAILURE;
+    }
 
     let RunInAltScreenBufOutcome {
         run_res,
