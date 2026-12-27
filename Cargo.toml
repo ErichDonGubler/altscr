@@ -13,6 +13,7 @@ keywords = ["cli", "ansi", "terminal"]
 anyhow = { version = "1.0.56", features = ["backtrace"] }
 clap = { version = "4.3.11", features = ["derive"] }
 crossterm = "0.23.2"
+ctrlc = "3.4"
 
 # The profile that `cargo dist` will build with
 [profile.dist]
